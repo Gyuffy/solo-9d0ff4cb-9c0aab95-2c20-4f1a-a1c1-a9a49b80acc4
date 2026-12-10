@@ -1,0 +1,24 @@
+services:
+  font-swap:
+    build: .
+    image: ttc-font-swap:latest
+    container_name: ttc-font-swap
+    ports:
+      - "8080:8080"
+    environment:
+      # 上传体积硬上限、监听地址与数据目录（合集与会话全部落盘，不进内存）。
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      DATA_DIR: "/data"
+    volumes:
+      - font_swap_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-I", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://127.0.0.1:8080/api/health').status==200 else sys.exit(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  font_swap_data:

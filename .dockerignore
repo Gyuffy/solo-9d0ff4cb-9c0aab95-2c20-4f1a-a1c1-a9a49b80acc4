@@ -1,0 +1,12 @@
+.git
+__pycache__/
+*.pyc
+tests/
+scripts/
+fixtures/
+data/
+*.ttc
+*.ttf
+*.part
+*.blob
+README.md

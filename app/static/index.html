@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TTC 制版字库换字工具</title>
+<style>
+:root {
+  --bg: #f4f6f8; --panel: #ffffff; --line: #d9dee5; --text: #1f2933;
+  --muted: #6b7785; --accent: #1d6fbf; --accent-dark: #155a9c;
+  --ok: #1a7f4e; --warn: #b45309; --err: #b3261e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Source Han Sans SC", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.55;
+}
+header {
+  background: #10233b; color: #fff; padding: 18px 28px;
+}
+header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+header p { margin: 4px 0 0; color: #b8c6d8; font-size: 13px; }
+main { max-width: 1080px; margin: 24px auto; padding: 0 20px 60px; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 20px 22px; margin-bottom: 20px;
+}
+.card h2 {
+  margin: 0 0 14px; font-size: 16px; display: flex; align-items: center; gap: 8px;
+}
+.step {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%; background: var(--accent);
+  color: #fff; font-size: 13px; font-weight: 700;
+}
+.drop {
+  border: 2px dashed var(--line); border-radius: 8px; padding: 26px;
+  text-align: center; color: var(--muted); cursor: pointer; transition: .15s;
+}
+.drop:hover, .drop.drag { border-color: var(--accent); background: #eef5fc; }
+.drop strong { color: var(--accent); }
+input[type=file] { display: none; }
+button {
+  background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+  padding: 9px 18px; font-size: 14px; cursor: pointer;
+}
+button:hover { background: var(--accent-dark); }
+button:disabled { background: #9bb8d3; cursor: not-allowed; }
+button.ghost {
+  background: #fff; color: var(--accent); border: 1px solid var(--accent);
+}
+button.ghost:hover { background: #eef5fc; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td {
+  text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag {
+  display: inline-block; padding: 1px 7px; border-radius: 10px;
+  background: #eef2f6; color: #41505f; font-size: 12px; margin: 1px 2px;
+}
+.tag.shared { background: #e3f1ea; color: var(--ok); }
+.tag.replaced { background: #fdeede; color: var(--warn); }
+.banner {
+  border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; font-size: 14px;
+  display: none;
+}
+.banner.show { display: block; }
+.banner.error { background: #fbe9e7; border: 1px solid #f0b8b3; color: var(--err); }
+.banner.ok { background: #e6f4ec; border: 1px solid #aedcc4; color: var(--ok); }
+.banner .loc { font-weight: 700; }
+.meta-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px; margin-bottom: 14px;
+}
+.meta-grid .box {
+  background: #f8fafc; border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px;
+}
+.meta-grid .box .k { font-size: 12px; color: var(--muted); }
+.meta-grid .box .v { font-size: 16px; font-weight: 600; }
+.hidden { display: none !important; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--muted); font-size: 13px; }
+.chain { font-size: 13px; color: var(--muted); margin-top: 8px; }
+dialog {
+  border: 1px solid var(--line); border-radius: 10px; padding: 22px;
+  max-width: 520px; width: 92vw;
+}
+dialog::backdrop { background: rgba(16, 35, 59, .45); }
+dialog h3 { margin: 0 0 12px; font-size: 16px; }
+.spin {
+  display: inline-block; width: 14px; height: 14px; border: 2px solid #fff;
+  border-top-color: transparent; border-radius: 50%;
+  animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TTC 制版字库换字工具</h1>
+  <p>上传 TrueType 轮廓的 TTC 1.0 合集 → 选择字体位置 → 上传修订 TTF 完成替换 → 下载可安装的新合集，可在结果上继续替换。</p>
+</header>
+<main>
+  <div id="banner" class="banner"></div>
+
+  <section class="card">
+    <h2><span class="step">1</span>导入 TTC 1.0 字库合集</h2>
+    <label class="drop" id="dropTtc">
+      <input type="file" id="ttcFile" accept=".ttc,.ttcf,font/collection">
+      <div><strong>点击选择</strong> 或将 TTC 文件拖拽到此处</div>
+      <div class="muted" style="margin-top:6px">仅接受 TrueType 轮廓（非 OTTO/CFF）的 TTC 1.0；上传时逐表校验，损坏文件会被拒收。</div>
+    </label>
+  </section>
+
+  <section class="card hidden" id="resultCard">
+    <h2><span class="step">2</span>合集字体清单与替换</h2>
+    <div class="meta-grid">
+      <div class="box"><div class="k">字体数量</div><div class="v" id="mNumFonts">-</div></div>
+      <div class="box"><div class="k">合集体积</div><div class="v" id="mSize">-</div></div>
+      <div class="box"><div class="k">物理表块数（去重后）</div><div class="v" id="mBlocks">-</div></div>
+      <div class="box"><div class="k">当前代数</div><div class="v" id="mGen">-</div></div>
+    </div>
+    <div class="muted" id="mLabel"></div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:56px">位置</th><th>字体名称</th>
+          <th class="num">表数</th><th>表标签（绿色为多字体共享表）</th>
+          <th style="width:130px"></th>
+        </tr>
+      </thead>
+      <tbody id="fontRows"></tbody>
+    </table>
+    <div class="row" style="margin-top:16px">
+      <button id="btnDownload" class="ghost">下载当前新合集（.ttc）</button>
+      <button id="btnReset" class="ghost">重新导入另一个合集</button>
+    </div>
+    <div class="chain" id="chainInfo"></div>
+  </section>
+</main>
+
+<dialog id="replaceDlg">
+  <h3 id="dlgTitle">替换字体</h3>
+  <p class="muted" id="dlgDesc"></p>
+  <label class="drop" id="dropTtf">
+    <input type="file" id="ttfFile" accept=".ttf,font/ttf">
+    <div><strong>点击选择</strong> 修订 TTF 文件</div>
+    <div class="muted" style="margin-top:6px">TTF 需为 TrueType 轮廓且通过整文件校验；其余位置字体的字符映射、字形与度量保持不变。</div>
+  </label>
+  <div class="row" style="margin-top:14px; justify-content:flex-end">
+    <button class="ghost" id="dlgCancel">取消</button>
+    <button id="dlgSubmit" disabled>上传并替换</button>
+  </div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = { sessionId: null, meta: null, replaceIndex: null, pendingTtf: null };
+
+function showError(err) {
+  const b = $("banner");
+  b.className = "banner show error";
+  const loc = err.location ? `<span class="loc">问题位置：${escapeHtml(err.location)}</span><br>` : "";
+  b.innerHTML = `${loc}${escapeHtml(err.message || "请求失败")}`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function showOk(msg) {
+  const b = $("banner");
+  b.className = "banner show ok";
+  b.textContent = msg;
+}
+function clearBanner() { $("banner").className = "banner"; }
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function humanSize(n) {
+  if (n < 1024) return n + " B";
+  const units = ["KiB", "MiB", "GiB"];
+  let v = n / 1024, i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return v.toFixed(v >= 100 ? 0 : 2) + " " + units[i];
+}
+async function postFile(url, field, file) {
+  const fd = new FormData();
+  fd.append(field, file);
+  const resp = await fetch(url, { method: "POST", body: fd });
+  const data = await resp.json().catch(() => {
+    throw { message: `服务器返回了非 JSON 响应（HTTP ${resp.status}）` };
+  });
+  if (!resp.ok) throw data;
+  return data;
+}
+
+async function uploadTtc(file) {
+  clearBanner();
+  try {
+    const data = await postFile("/api/collections", "file", file);
+    state.sessionId = data.session_id;
+    state.meta = data;
+    render(data);
+    showOk(`合集“${escapeHtml(file.name)}”校验通过，已载入 ${data.num_fonts} 个字体。`);
+  } catch (e) { showError(e); }
+}
+
+function render(meta) {
+  state.meta = meta;
+  $("resultCard").classList.remove("hidden");
+  $("mNumFonts").textContent = meta.num_fonts;
+  $("mSize").textContent = humanSize(meta.file_size);
+  $("mBlocks").textContent = meta.shared_groups.length;
+  $("mGen").textContent = "第 " + meta.generation + " 代";
+  $("mLabel").textContent = meta.label || "";
+  $("chainInfo").textContent =
+    meta.generation > 1 ? `本合集已在原始合集基础上完成 ${meta.generation - 1} 次替换，可继续替换其他位置。` : "";
+
+  const sharedOffsets = new Set(
+    meta.shared_groups.filter((g) => g.shared_by > 1).map((g) => g.offset));
+  const rows = meta.fonts.map((f) => {
+    const tags = f.tables.map((t) => {
+      const shared = sharedOffsets.has(t.offset);
+      return `<span class="tag ${shared ? "shared" : ""}" title="偏移 0x${t.offset.toString(16)}，长度 ${humanSize(t.length)}${shared ? "，与其他字体共用同一份数据" : ""}">${escapeHtml(t.tag)}</span>`;
+    }).join("");
+    const name = escapeHtml(f.full_name || f.family || "（name 表无名称）");
+    return `<tr>
+      <td>${f.index}</td>
+      <td><strong>${name}</strong>
+        <div class="muted">${escapeHtml(f.subfamily || "")} · ${escapeHtml(f.postscript_name || "")}</div></td>
+      <td class="num">${f.num_tables}</td>
+      <td>${tags}</td>
+      <td><button data-index="${f.index}" class="btn-replace ghost">替换此位置</button></td>
+    </tr>`;
+  }).join("");
+  $("fontRows").innerHTML = rows;
+  document.querySelectorAll(".btn-replace").forEach((btn) =>
+    btn.addEventListener("click", () => openDialog(Number(btn.dataset.index))));
+}
+
+function openDialog(index) {
+  const font = state.meta.fonts[index];
+  state.replaceIndex = index;
+  state.pendingTtf = null;
+  $("dlgSubmit").disabled = true;
+  $("ttfFile").value = "";
+  $("dlgTitle").textContent = `替换位置 ${index} 的字体`;
+  $("dlgDesc").textContent =
+    `当前：${font.full_name || font.family || "未命名字体"}。替换后输出合集保持原顺序，仅该位置使用修订字体。`;
+  $("replaceDlg").showModal();
+}
+
+async function submitReplacement() {
+  if (state.pendingTtf == null) return;
+  const btn = $("dlgSubmit");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>替换中…';
+  try {
+    const url = `/api/collections/${state.sessionId}/replace?index=${state.replaceIndex}`;
+    const fd = new FormData();
+    fd.append("index", String(state.replaceIndex));
+    fd.append("file", state.pendingTtf);
+    const resp = await fetch(url, { method: "POST", body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw data;
+    state.meta = data;
+    render(data);
+    $("replaceDlg").close();
+    showOk(`位置 ${state.replaceIndex} 已替换为“${escapeHtml(state.pendingTtf.name)}”，新合集已生成并通过校验，可继续替换或下载。`);
+  } catch (e) {
+    showError(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "上传并替换";
+  }
+}
+
+// ---- wiring ----
+function bindDrop(dropId, inputId, onFile) {
+  const drop = $(dropId), input = $(inputId);
+  drop.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => input.files[0] && onFile(input.files[0]));
+  ["dragover", "dragenter"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
+  drop.addEventListener("drop", (e) => {
+    const f = e.dataTransfer.files[0];
+    if (f) onFile(f);
+  });
+}
+bindDrop("dropTtc", "ttcFile", uploadTtc);
+bindDrop("dropTtf", "ttfFile", (f) => {
+  state.pendingTtf = f;
+  $("dlgSubmit").disabled = false;
+  $("dropTtf").querySelector("div").innerHTML =
+    `已选择：<strong>${escapeHtml(f.name)}</strong>（${humanSize(f.size)}）`;
+});
+$("dlgCancel").addEventListener("click", () => $("replaceDlg").close());
+$("dlgSubmit").addEventListener("click", submitReplacement);
+$("btnDownload").addEventListener("click", () => {
+  if (state.sessionId) window.location.href =
+    `/api/collections/${state.sessionId}/download`;
+});
+$("btnReset").addEventListener("click", () => {
+  state = { sessionId: null, meta: null, replaceIndex: null, pendingTtf: null };
+  $("resultCard").classList.add("hidden");
+  $("ttcFile").value = "";
+  clearBanner();
+});
+</script>
+</body>
+</html>
